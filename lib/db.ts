@@ -129,4 +129,20 @@ function seedDb(db: Database.Database) {
   for (const likerId of preExistingLikers) {
     insertSwipe.run(likerId);
   }
+
+  // Pre-seed mutual matches so the Matches tab displays dummy data out of the box
+  const initialMatches = ["p25", "p29"];
+  const insertMySwipe = db.prepare(`
+    INSERT OR IGNORE INTO swipes (swiper_id, target_id, action)
+    VALUES ('me', ?, 'like')
+  `);
+  const insertMatch = db.prepare(`
+    INSERT OR IGNORE INTO matches (user_a, user_b, created_at)
+    VALUES (?, ?, datetime('now', '-2 days'))
+  `);
+  for (const targetId of initialMatches) {
+    insertMySwipe.run(targetId);
+    const [uA, uB] = ["me", targetId].sort();
+    insertMatch.run(uA, uB);
+  }
 }
