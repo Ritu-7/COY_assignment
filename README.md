@@ -260,7 +260,7 @@ npm run test:watch # watch mode (re-runs on save)
 |---|---|
 | Feed | Excludes self; excludes already-swiped profiles; payload never leaks like-related fields |
 | Swipe | Mutual match created atomically; no match on pass; idempotent — no duplicate swipes or matches |
-| Match-id | `match.id` is always a valid positive integer, even when `INSERT OR IGNORE` is a no-op |
+| Match-id | `match.id` is always a valid positive integer; `changes===0` detects the INSERT OR IGNORE no-op and falls back to a SELECT |
 | Repeated like | Calling `recordSwipe` twice on an already-matched profile returns the same match id |
 | Matches | Only mutual matches returned; one-sided likers never appear |
 | Privacy | `pass` and non-mutual `like` both return exactly `{ matched: false }` |
@@ -271,8 +271,8 @@ npm run test:watch # watch mode (re-runs on save)
 
 1. **Auth** — replace the hardcoded `"me"` user id with a session cookie / JWT so multiple real users can try the app simultaneously.
 2. **Messaging** — add a `messages` table and a WebSocket (or long-polling) layer so matched users can chat in-app.
-3. **Icebreaker Prompts** — surface one prompt answer per profile at match time, giving a natural conversation opener (see [Part A](docs/PART_A_FEATURES.md#feature-1--icebreaker-prompts-on-profile-cards)).
-4. **Soft-expire matches** — 7-day expiry with a push notification nudge before the deadline (see [Part A](docs/PART_A_FEATURES.md#feature-2--soft-expire-on-matches)).
+3. **Crush Status Tracker** — anonymous nudge after 48 h with no mutual match, "⚡ Sparked" badge on match (see [Part A](docs/PART_A_FEATURES.md#feature-a--crush-status-tracker-with-anonymous-nudges)).
+4. **Icebreaker prompts** — reveal two hidden prompt answers at match time, giving a concrete conversation opener (see [Part A](docs/PART_A_FEATURES.md#feature-b--reveal-on-match-profile-card-with-icebreakers)).
 5. **End-to-end tests** — add Playwright smoke tests covering the full swipe → match → overlay flow at mobile viewport.
 6. **CI** — GitHub Actions workflow: `npm ci → npm test → npm run build` on every push.
 7. **Deployment** — Vercel (zero-config for Next.js); swap SQLite for Turso/libSQL for a persistent edge-compatible database.
