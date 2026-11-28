@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const tabs = [
-  { href: "/home", label: "Home", icon: "🏠" },
+  { href: "/home", label: "", icon: "" },
   { href: "/discover", label: "Discover", icon: "🔥" },
 ];
 
