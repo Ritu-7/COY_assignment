@@ -134,7 +134,7 @@ Returns profiles the logged-in user (`"me"`) has not yet swiped on.
     "id": "p3",
     "name": "Emma",
     "age": 24,
-    "photo_url": "https://i.pravatar.cc/600?img=4",
+    "photo_url": "https://randomuser.me/api/portraits/women/3.jpg",
     "bio": "Marine biology grad student...",
     "city_or_college": "UCLA",
     "interests": ["ocean", "surfing", "reading"]
@@ -271,8 +271,8 @@ npm run test:watch # watch mode (re-runs on save)
 
 1. **Auth** — replace the hardcoded `"me"` user id with a session cookie / JWT so multiple real users can try the app simultaneously.
 2. **Messaging** — add a `messages` table and a WebSocket (or long-polling) layer so matched users can chat in-app.
-3. **Crush Status Tracker** — anonymous nudge after 48 h with no mutual match, "⚡ Sparked" badge on match (see [Part A](docs/PART_A_FEATURES.md#feature-a--crush-status-tracker-with-anonymous-nudges)).
-4. **Icebreaker prompts** — reveal two hidden prompt answers at match time, giving a concrete conversation opener (see [Part A](docs/PART_A_FEATURES.md#feature-b--reveal-on-match-profile-card-with-icebreakers)).
+3. **Crush slot lifecycle** — neutral "days left" status per crush, one optional anonymous reminder after ~7 days, slots free after ~30 days (see [Part A](docs/PART_A_FEATURES.md#feature-a-crush-slot-lifecycle-and-one-anonymous-reminder)).
+4. **Reveal-on-match profile card** — optional mini-profile and shared-interest icebreakers shown only after a mutual match (see [Part A](docs/PART_A_FEATURES.md#feature-b-reveal-on-match-profile-card-with-icebreakers)).
 5. **End-to-end tests** — add Playwright smoke tests covering the full swipe → match → overlay flow at mobile viewport.
 6. **CI** — GitHub Actions workflow: `npm ci → npm test → npm run build` on every push.
 7. **Deployment** — Vercel (zero-config for Next.js); swap SQLite for Turso/libSQL for a persistent edge-compatible database.
