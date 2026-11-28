@@ -60,8 +60,9 @@ export default function MatchesView({ onCountLoaded }: Props) {
     );
 
   return (
-    <div className="overflow-y-auto h-full">
-      <div className="grid grid-cols-2 gap-3 p-4">
+    <div className="overflow-y-auto h-full scrollbar-dark">
+      {/* pb-20 ensures the last row is not hidden behind the bottom tab bar */}
+      <div className="grid grid-cols-2 gap-3 p-4 pb-20">
         {matches.map((m) => (
           <div
             key={m.matchId}

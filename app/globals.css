@@ -15,4 +15,24 @@
   .safe-area-pb {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+
+  /* Dark-themed scrollbar for the Matches grid (Webkit + Firefox) */
+  .scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: #4b5563 #111827; /* thumb: gray-600, track: gray-900 */
+  }
+  .scrollbar-dark::-webkit-scrollbar {
+    width: 4px;
+  }
+  .scrollbar-dark::-webkit-scrollbar-track {
+    background: #111827; /* gray-900 */
+    border-radius: 9999px;
+  }
+  .scrollbar-dark::-webkit-scrollbar-thumb {
+    background: #4b5563; /* gray-600 */
+    border-radius: 9999px;
+  }
+  .scrollbar-dark::-webkit-scrollbar-thumb:hover {
+    background: #6b7280; /* gray-500 */
+  }
 }
