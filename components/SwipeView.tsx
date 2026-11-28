@@ -198,6 +198,7 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
             onSwipe={handleSwipe}
             disabled={swiping}
             exitDirection={exitDirection}
+            preloadUrls={cards.slice(1, 3).map((c) => c.photo_url)}
           />
         </div>
       </div>

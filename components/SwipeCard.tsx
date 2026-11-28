@@ -10,17 +10,27 @@ interface Props {
   disabled: boolean;
   /** When set by the parent, triggers the fly-out animation in that direction. */
   exitDirection?: "like" | "pass" | null;
+  /** URLs of the next 1-2 cards to preload while this card is visible. */
+  preloadUrls?: string[];
 }
 
 const SWIPE_THRESHOLD = 120;
 const VELOCITY_THRESHOLD = 500;
 
-export default function SwipeCard({ profile, onSwipe, disabled, exitDirection }: Props) {
+export default function SwipeCard({ profile, onSwipe, disabled, exitDirection, preloadUrls }: Props) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-300, 0, 300], [-20, 0, 20]);
   const likeOpacity = useTransform(x, [20, 120], [0, 1]);
   const nopeOpacity = useTransform(x, [-120, -20], [1, 0]);
   const [exiting, setExiting] = useState<"like" | "pass" | null>(null);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  // Reset image state when profile changes
+  useEffect(() => {
+    setImgLoaded(false);
+    setImgError(false);
+  }, [profile.id]);
 
   // When parent sets exitDirection, trigger the animation (guard against
   // double-triggers if already exiting from a drag).
@@ -29,6 +39,15 @@ export default function SwipeCard({ profile, onSwipe, disabled, exitDirection }:
       setExiting(exitDirection);
     }
   }, [exitDirection, exiting]);
+
+  // Preload next cards with native Image so the browser has them cached
+  useEffect(() => {
+    if (!preloadUrls) return;
+    for (const url of preloadUrls) {
+      const img = new window.Image();
+      img.src = url;
+    }
+  }, [preloadUrls]);
 
   function triggerSwipe(direction: "like" | "pass") {
     if (disabled || exiting) return;
@@ -46,6 +65,8 @@ export default function SwipeCard({ profile, onSwipe, disabled, exitDirection }:
     }
   }
 
+  const initial = profile.name.charAt(0).toUpperCase();
+
   return (
     <AnimatePresence>
       {!exiting ? (
@@ -59,17 +80,35 @@ export default function SwipeCard({ profile, onSwipe, disabled, exitDirection }:
           onDragEnd={handleDragEnd}
           whileTap={{ scale: 0.98 }}
         >
-          {/* Photo */}
+          {/* Photo layer: shimmer placeholder → faded-in image (or initial fallback) */}
           <div className="absolute inset-0 bg-gray-800">
-            <Image
-              src={profile.photo_url}
-              alt={profile.name}
-              fill
-              className="object-cover"
-              sizes="448px"
-              priority
-              unoptimized
-            />
+            {/* Shimmer shown while loading and when no error */}
+            {!imgLoaded && !imgError && (
+              <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-700 to-gray-800 animate-pulse" />
+            )}
+
+            {/* Error fallback: initial letter centred on a neutral bg */}
+            {imgError && (
+              <div className="absolute inset-0 flex items-center justify-center bg-gray-700">
+                <span className="text-6xl font-bold text-gray-400 select-none">{initial}</span>
+              </div>
+            )}
+
+            {/* The actual photo: rendered always, fades in once loaded */}
+            {!imgError && (
+              <Image
+                src={profile.photo_url}
+                alt={profile.name}
+                fill
+                className="object-cover transition-opacity duration-500"
+                style={{ opacity: imgLoaded ? 1 : 0 }}
+                sizes="448px"
+                priority
+                unoptimized
+                onLoad={() => setImgLoaded(true)}
+                onError={() => setImgError(true)}
+              />
+            )}
           </div>
 
           {/* LIKE stamp */}
@@ -88,7 +127,7 @@ export default function SwipeCard({ profile, onSwipe, disabled, exitDirection }:
             NOPE
           </motion.div>
 
-          {/* Info gradient */}
+          {/* Info gradient — always visible so name/bio show during loading */}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-20 px-5 pb-5">
             <div className="flex items-end gap-2 mb-1">
               <h2 className="text-2xl font-bold text-white">{profile.name}</h2>
