@@ -9,7 +9,7 @@
 
 ## Requirements
 
-- **Node.js ≥ 20** (LTS recommended — the project uses `better-sqlite3` which requires a native build; Node 20+ is tested)
+- **Node.js ≥ 20** (LTS recommended — the project uses `better-sqlite3` which requires a native build; Node 20+ recommended)
 - npm ≥ 10 (ships with Node 20)
 
 ---
