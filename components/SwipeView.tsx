@@ -20,6 +20,14 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [swiping, setSwiping] = useState(false);
   const [matchData, setMatchData] = useState<{ profile: PublicProfile } | null>(null);
+  /**
+   * exitDirection is lifted here so buttons and keyboard can trigger the same
+   * fly-out animation as a drag.  SwipeCard watches this prop and starts the
+   * animation; it calls onSwipe (→ handleSwipe) only after the animation
+   * completes.  Resetting to null after each swipe lets the next card pick up
+   * a fresh direction.
+   */
+  const [exitDirection, setExitDirection] = useState<"like" | "pass" | null>(null);
   const prefetching = useRef(false);
 
   const fetchFeed = useCallback(
@@ -75,10 +83,15 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
     [fetchFeed]
   );
 
+  /**
+   * Called by SwipeCard.onAnimationComplete — after the card has flown off
+   * screen. At this point we know the direction and can POST to the API.
+   */
   const handleSwipe = useCallback(
     async (profile: PublicProfile, action: "like" | "pass") => {
       if (swiping) return;
       setSwiping(true);
+      setExitDirection(null); // reset for the next card
 
       // Optimistic remove
       setCards((prev) => prev.filter((p) => p.id !== profile.id));
@@ -111,16 +124,28 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
     [swiping, onMatch, maybePrefetch, seen]
   );
 
+  /**
+   * Trigger an animated swipe from a button or keyboard event.
+   * Sets exitDirection so SwipeCard plays the fly-out; handleSwipe is called
+   * by onAnimationComplete, ensuring a single code path with no double-trigger.
+   */
+  const triggerExit = useCallback(
+    (direction: "like" | "pass") => {
+      if (swiping || cards.length === 0 || exitDirection) return;
+      setExitDirection(direction);
+    },
+    [swiping, cards.length, exitDirection]
+  );
+
   // Keyboard support
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (swiping || cards.length === 0) return;
-      if (e.key === "ArrowLeft") handleSwipe(cards[0], "pass");
-      if (e.key === "ArrowRight") handleSwipe(cards[0], "like");
+      if (e.key === "ArrowLeft") triggerExit("pass");
+      if (e.key === "ArrowRight") triggerExit("like");
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [cards, handleSwipe, swiping]);
+  }, [triggerExit]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -172,6 +197,7 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
             profile={cards[0]}
             onSwipe={handleSwipe}
             disabled={swiping}
+            exitDirection={exitDirection}
           />
         </div>
       </div>
@@ -180,7 +206,7 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
       <div className="flex items-center justify-center gap-8 py-4">
         <button
           disabled={swiping}
-          onClick={() => handleSwipe(cards[0], "pass")}
+          onClick={() => triggerExit("pass")}
           className="w-14 h-14 rounded-full border-2 border-gray-600 flex items-center justify-center text-2xl hover:border-red-400 hover:bg-red-500/10 transition disabled:opacity-40"
           aria-label="Pass"
         >
@@ -188,7 +214,7 @@ export default function SwipeView({ onMatch, onViewMatches }: Props) {
         </button>
         <button
           disabled={swiping}
-          onClick={() => handleSwipe(cards[0], "like")}
+          onClick={() => triggerExit("like")}
           className="w-14 h-14 rounded-full border-2 border-gray-600 flex items-center justify-center text-2xl hover:border-green-400 hover:bg-green-500/10 transition disabled:opacity-40"
           aria-label="Like"
         >

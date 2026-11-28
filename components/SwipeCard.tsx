@@ -2,23 +2,33 @@
 import { motion, useMotionValue, useTransform, AnimatePresence } from "framer-motion";
 import { PublicProfile } from "@/lib/swipeService";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface Props {
   profile: PublicProfile;
   onSwipe: (profile: PublicProfile, action: "like" | "pass") => void;
   disabled: boolean;
+  /** When set by the parent, triggers the fly-out animation in that direction. */
+  exitDirection?: "like" | "pass" | null;
 }
 
 const SWIPE_THRESHOLD = 120;
 const VELOCITY_THRESHOLD = 500;
 
-export default function SwipeCard({ profile, onSwipe, disabled }: Props) {
+export default function SwipeCard({ profile, onSwipe, disabled, exitDirection }: Props) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-300, 0, 300], [-20, 0, 20]);
   const likeOpacity = useTransform(x, [20, 120], [0, 1]);
   const nopeOpacity = useTransform(x, [-120, -20], [1, 0]);
   const [exiting, setExiting] = useState<"like" | "pass" | null>(null);
+
+  // When parent sets exitDirection, trigger the animation (guard against
+  // double-triggers if already exiting from a drag).
+  useEffect(() => {
+    if (exitDirection && !exiting) {
+      setExiting(exitDirection);
+    }
+  }, [exitDirection, exiting]);
 
   function triggerSwipe(direction: "like" | "pass") {
     if (disabled || exiting) return;
