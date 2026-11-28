@@ -147,4 +147,39 @@ describe("swipeService", () => {
     const matches = getMatches(db, "me");
     expect(matches).toHaveLength(1);
   });
+
+  // ─── Match-id fix tests ──────────────────────────────────────────────────
+
+  it("match id returned on first like is a valid positive integer", () => {
+    db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('alice','me','like')").run();
+    const result = recordSwipe(db, "me", "alice", "like");
+    expect(result.matched).toBe(true);
+    expect(result.match).toBeDefined();
+    expect(result.match!.id).toBeGreaterThan(0);
+  });
+
+  it("repeated like on already-matched profile returns the same match id (not 0)", () => {
+    // Set up a mutual match
+    db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('alice','me','like')").run();
+    const first = recordSwipe(db, "me", "alice", "like");
+    expect(first.matched).toBe(true);
+    const firstId = first.match!.id;
+    expect(firstId).toBeGreaterThan(0);
+
+    // Swipe again — the INSERT OR IGNORE is a no-op; must return the same id
+    const second = recordSwipe(db, "me", "alice", "like");
+    expect(second.matched).toBe(true);
+    expect(second.match).toBeDefined();
+    // id must be the real row id, never 0
+    expect(second.match!.id).toBeGreaterThan(0);
+    expect(second.match!.id).toBe(firstId);
+  });
+
+  it("repeated like returns the matched profile correctly after a no-op INSERT", () => {
+    db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('bob','me','like')").run();
+    recordSwipe(db, "me", "bob", "like"); // creates match
+    const repeat = recordSwipe(db, "me", "bob", "like"); // hits existing-swipe branch
+    expect(repeat.matched).toBe(true);
+    expect(repeat.match!.profile.id).toBe("bob");
+  });
 });
