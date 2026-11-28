@@ -6,15 +6,27 @@
 const path = require("path");
 const fs = require("fs");
 
-const DB_PATH = path.join(__dirname, "..", "data", "app.db");
+console.log("⚠️  Stop the dev server before running this script (Ctrl+C in the terminal where `npm run dev` is running).");
+console.log("");
 
-if (fs.existsSync(DB_PATH)) {
-  fs.rmSync(DB_PATH);
-  console.log("✓ Deleted", DB_PATH);
-} else {
-  console.log("ℹ  No database found at", DB_PATH);
+const DATA_DIR = path.join(__dirname, "..", "data");
+const FILES = ["app.db", "app.db-wal", "app.db-shm"];
+
+let anyDeleted = false;
+for (const file of FILES) {
+  const filePath = path.join(DATA_DIR, file);
+  if (fs.existsSync(filePath)) {
+    fs.rmSync(filePath);
+    console.log("✓ Deleted", filePath);
+    anyDeleted = true;
+  }
 }
 
-// Trigger re-seed by importing the db module
+if (!anyDeleted) {
+  console.log("ℹ  No database files found at", DATA_DIR);
+}
+
+// Trigger re-seed by importing the db module.
 // We can't easily run TS here, so just delete; the app will re-seed on first request.
+console.log("");
 console.log("✓ Database will be re-seeded automatically on next server start.");
