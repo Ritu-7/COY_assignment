@@ -62,45 +62,53 @@ function initSchema(db: Database.Database) {
   `);
 }
 
+// Photo URLs use randomuser.me: gender-matched portraits, each with a unique index.
+// women/N and men/N accept N 0–99.
+function w(n: number) { return `https://randomuser.me/api/portraits/women/${n}.jpg`; }
+function m(n: number) { return `https://randomuser.me/api/portraits/men/${n}.jpg`; }
+
 function seedDb(db: Database.Database) {
   // Idempotent: skip if already seeded
   const count = (db.prepare("SELECT COUNT(*) as n FROM profiles").get() as { n: number }).n;
   if (count > 0) return;
 
   const profiles = [
-    { id: "me", name: "Alex", age: 25, img: 1, bio: "Coffee addict, hiker, and amateur chef. Looking for someone to explore the city with.", city_or_college: "New York, NY", interests: ["hiking", "cooking", "coffee", "travel"] },
-    { id: "p1", name: "Sophia", age: 23, img: 2, bio: "Art history major turned graphic designer. I paint on weekends and obsess over vintage fonts.", city_or_college: "Brooklyn College", interests: ["art", "design", "museums", "yoga"] },
-    { id: "p2", name: "Liam", age: 27, img: 3, bio: "Software engineer by day, rock climber by night. Dog dad to a golden retriever named Biscuit.", city_or_college: "San Francisco, CA", interests: ["climbing", "coding", "dogs", "camping"] },
-    { id: "p3", name: "Emma", age: 24, img: 4, bio: "Marine biology grad student. If you like the ocean, we'll get along great.", city_or_college: "UCLA", interests: ["ocean", "marine life", "surfing", "reading", "photography"] },
-    { id: "p4", name: "Noah", age: 26, img: 5, bio: "Jazz musician and high school music teacher. I cook a mean risotto on Sundays.", city_or_college: "Chicago, IL", interests: ["jazz", "music", "cooking", "teaching"] },
-    { id: "p5", name: "Olivia", age: 22, img: 6, bio: "Pre-med student who unwinds with pottery and obscure 80s movies.", city_or_college: "Johns Hopkins University", interests: ["pottery", "films", "medicine", "yoga", "hiking"] },
-    { id: "p6", name: "Mason", age: 28, img: 7, bio: "Startup founder, weekend cyclist. Probably overly passionate about cold brew.", city_or_college: "Austin, TX", interests: ["startups", "cycling", "coffee", "podcasts"] },
-    { id: "p7", name: "Isabella", age: 25, img: 8, bio: "Travel writer who has visited 40 countries. Currently based in NYC but always planning the next trip.", city_or_college: "New York, NY", interests: ["travel", "writing", "photography", "food"] },
-    { id: "p8", name: "Ethan", age: 29, img: 9, bio: "Architect with a love for brutalist buildings and minimalist living. Great at parallel parking.", city_or_college: "Boston, MA", interests: ["architecture", "design", "running", "cooking"] },
-    { id: "p9", name: "Ava", age: 23, img: 10, bio: "Aspiring novelist working at a bookshop. Fluent in sarcasm and three languages.", city_or_college: "Columbia University", interests: ["reading", "writing", "languages", "coffee", "theater"] },
-    { id: "p10", name: "James", age: 26, img: 11, bio: "Environmental lawyer who weekend-farms a small plot upstate. Very into kombucha.", city_or_college: "New York, NY", interests: ["environment", "farming", "law", "hiking"] },
-    { id: "p11", name: "Mia", age: 24, img: 12, bio: "UX designer obsessed with accessibility. I teach free workshops on the weekends.", city_or_college: "Seattle, WA", interests: ["design", "tech", "teaching", "cycling"] },
-    { id: "p12", name: "Lucas", age: 27, img: 13, bio: "Pediatric nurse with a side hustle as a stand-up comedian. Life is better when you're laughing.", city_or_college: "Philadelphia, PA", interests: ["comedy", "nursing", "improv", "gaming"] },
-    { id: "p13", name: "Charlotte", age: 22, img: 14, bio: "Film student making short docs about street food vendors in every city I visit.", city_or_college: "NYU Tisch", interests: ["film", "food", "travel", "documentary"] },
-    { id: "p14", name: "Benjamin", age: 30, img: 15, bio: "Marine vet turned personal trainer. I believe rest days are just as important as workout days.", city_or_college: "San Diego, CA", interests: ["fitness", "wellness", "surfing", "nutrition"] },
-    { id: "p15", name: "Amelia", age: 25, img: 16, bio: "Data scientist who moonlights as a flamenco dancer. I contain multitudes.", city_or_college: "Stanford University", interests: ["data", "dancing", "tech", "travel", "wine"] },
-    { id: "p16", name: "Henry", age: 28, img: 17, bio: "Pastry chef at a Michelin-starred restaurant. I'll bring the desserts, you bring good conversation.", city_or_college: "Chicago, IL", interests: ["baking", "cooking", "food", "wine", "cycling"] },
-    { id: "p17", name: "Luna", age: 23, img: 18, bio: "Astronomy PhD candidate. I look at stars for a living and have strong opinions about dark roast.", city_or_college: "Caltech", interests: ["astronomy", "science", "coffee", "hiking", "sci-fi"] },
-    { id: "p18", name: "Sebastian", age: 26, img: 19, bio: "High school history teacher and pub quiz devotee. I know way too much about ancient Rome.", city_or_college: "Denver, CO", interests: ["history", "trivia", "teaching", "board games"] },
-    { id: "p19", name: "Zoe", age: 24, img: 20, bio: "Physical therapist who competes in amateur triathlons. Recovery days are sacred to me.", city_or_college: "Portland, OR", interests: ["triathlon", "fitness", "wellness", "cooking"] },
-    { id: "p20", name: "Daniel", age: 27, img: 21, bio: "Journalist covering climate change. Passionate about sustainable cities and electric bikes.", city_or_college: "Washington, DC", interests: ["journalism", "climate", "cycling", "politics"] },
-    { id: "p21", name: "Aria", age: 25, img: 22, bio: "Behavioral economist studying happiness. I love escape rooms and hate elevator music.", city_or_college: "Harvard University", interests: ["economics", "psychology", "puzzles", "board games"] },
-    { id: "p22", name: "Owen", age: 29, img: 23, bio: "Chef-owner of a small ramen shop. Dedicated to making the perfect broth — 18 hours minimum.", city_or_college: "Los Angeles, CA", interests: ["cooking", "food", "travel", "surfing"] },
-    { id: "p23", name: "Nora", age: 22, img: 24, bio: "Theater actress and voice-over artist. I can do 12 accents and I'm always late to things.", city_or_college: "NYU Tisch", interests: ["theater", "acting", "music", "travel"] },
-    { id: "p24", name: "Leo", age: 26, img: 25, bio: "Biotech researcher by day, vinyl collector by night. I have over 300 records and no regrets.", city_or_college: "MIT", interests: ["biotech", "music", "vinyl", "running"] },
-    { id: "p25", name: "Grace", age: 24, img: 26, bio: "Social worker and community organizer. I spend weekends at farmers markets and protests.", city_or_college: "Minneapolis, MN", interests: ["social work", "community", "sustainability", "yoga"] },
-    { id: "p26", name: "Jack", age: 28, img: 27, bio: "Sports journalist who has covered three Olympics. Currently obsessed with pickleball.", city_or_college: "Atlanta, GA", interests: ["sports", "writing", "pickleball", "travel"] },
-    { id: "p27", name: "Chloe", age: 23, img: 28, bio: "Chemistry PhD student with a passion for homemade hot sauce. Science is delicious.", city_or_college: "University of Michigan", interests: ["chemistry", "cooking", "hot sauce", "gaming"] },
-    { id: "p28", name: "William", age: 27, img: 29, bio: "Urban planner who thinks every city needs more bike lanes and green roofs.", city_or_college: "Portland, OR", interests: ["urban planning", "cycling", "sustainability", "architecture"] },
-    { id: "p29", name: "Ella", age: 25, img: 30, bio: "Veterinarian who fosters rescue cats. Currently have three cats and no clean sweaters.", city_or_college: "Nashville, TN", interests: ["animals", "veterinary", "hiking", "country music"] },
-    { id: "p30", name: "Aiden", age: 26, img: 31, bio: "Craft brewer and homebrewer. I've made 60+ batches and only ruined a few.", city_or_college: "Denver, CO", interests: ["brewing", "beer", "hiking", "board games"] },
-    { id: "p31", name: "Scarlett", age: 24, img: 32, bio: "Marine photographer diving in some of the world's most remote spots. The ocean is never boring.", city_or_college: "Miami, FL", interests: ["photography", "diving", "ocean", "travel"] },
-    { id: "p32", name: "Carter", age: 28, img: 33, bio: "High-school robotics coach and DIY electronics enthusiast. I build things that sometimes explode.", city_or_college: "Seattle, WA", interests: ["robotics", "electronics", "teaching", "coding"] },
+    // Logged-in user (male)
+    { id: "me",  name: "Alex",      age: 25, photo_url: m(10), bio: "Coffee addict, hiker, and amateur chef. Looking for someone to explore the city with.",                                              city_or_college: "New York, NY",             interests: ["hiking", "cooking", "coffee", "travel"] },
+    // Female profiles
+    { id: "p1",  name: "Sophia",    age: 23, photo_url: w(1),  bio: "Art history major turned graphic designer. I paint on weekends and obsess over vintage fonts.",                                     city_or_college: "Brooklyn College",         interests: ["art", "design", "museums", "yoga"] },
+    { id: "p3",  name: "Emma",      age: 24, photo_url: w(2),  bio: "Marine biology grad student. If you like the ocean, we'll get along great.",                                                        city_or_college: "UCLA",                     interests: ["ocean", "marine life", "surfing", "reading", "photography"] },
+    { id: "p5",  name: "Olivia",    age: 22, photo_url: w(3),  bio: "Pre-med student who unwinds with pottery and obscure 80s movies.",                                                                  city_or_college: "Johns Hopkins University", interests: ["pottery", "films", "medicine", "yoga", "hiking"] },
+    { id: "p7",  name: "Isabella",  age: 25, photo_url: w(4),  bio: "Travel writer who has visited 40 countries. Currently based in NYC but always planning the next trip.",                             city_or_college: "New York, NY",             interests: ["travel", "writing", "photography", "food"] },
+    { id: "p9",  name: "Ava",       age: 23, photo_url: w(5),  bio: "Aspiring novelist working at a bookshop. Fluent in sarcasm and three languages.",                                                   city_or_college: "Columbia University",      interests: ["reading", "writing", "languages", "coffee", "theater"] },
+    { id: "p11", name: "Mia",       age: 24, photo_url: w(6),  bio: "UX designer obsessed with accessibility. I teach free workshops on the weekends.",                                                  city_or_college: "Seattle, WA",             interests: ["design", "tech", "teaching", "cycling"] },
+    { id: "p13", name: "Charlotte", age: 22, photo_url: w(7),  bio: "Film student making short docs about street food vendors in every city I visit.",                                                   city_or_college: "NYU Tisch",               interests: ["film", "food", "travel", "documentary"] },
+    { id: "p15", name: "Amelia",    age: 25, photo_url: w(8),  bio: "Data scientist who moonlights as a flamenco dancer. I contain multitudes.",                                                         city_or_college: "Stanford University",      interests: ["data", "dancing", "tech", "travel", "wine"] },
+    { id: "p17", name: "Luna",      age: 23, photo_url: w(9),  bio: "Astronomy PhD candidate. I look at stars for a living and have strong opinions about dark roast.",                                  city_or_college: "Caltech",                  interests: ["astronomy", "science", "coffee", "hiking", "sci-fi"] },
+    { id: "p19", name: "Zoe",       age: 24, photo_url: w(11), bio: "Physical therapist who competes in amateur triathlons. Recovery days are sacred to me.",                                           city_or_college: "Portland, OR",            interests: ["triathlon", "fitness", "wellness", "cooking"] },
+    { id: "p21", name: "Aria",      age: 25, photo_url: w(12), bio: "Behavioral economist studying happiness. I love escape rooms and hate elevator music.",                                             city_or_college: "Harvard University",       interests: ["economics", "psychology", "puzzles", "board games"] },
+    { id: "p23", name: "Nora",      age: 22, photo_url: w(13), bio: "Theater actress and voice-over artist. I can do 12 accents and I'm always late to things.",                                        city_or_college: "NYU Tisch",               interests: ["theater", "acting", "music", "travel"] },
+    { id: "p25", name: "Grace",     age: 24, photo_url: w(14), bio: "Social worker and community organizer. I spend weekends at farmers markets and protests.",                                          city_or_college: "Minneapolis, MN",         interests: ["social work", "community", "sustainability", "yoga"] },
+    { id: "p27", name: "Chloe",     age: 23, photo_url: w(15), bio: "Chemistry PhD student with a passion for homemade hot sauce. Science is delicious.",                                               city_or_college: "University of Michigan",   interests: ["chemistry", "cooking", "hot sauce", "gaming"] },
+    { id: "p29", name: "Ella",      age: 25, photo_url: w(16), bio: "Veterinarian who fosters rescue cats. Currently have three cats and no clean sweaters.",                                           city_or_college: "Nashville, TN",           interests: ["animals", "veterinary", "hiking", "country music"] },
+    { id: "p31", name: "Scarlett",  age: 24, photo_url: w(17), bio: "Marine photographer diving in some of the world's most remote spots. The ocean is never boring.",                                  city_or_college: "Miami, FL",               interests: ["photography", "diving", "ocean", "travel"] },
+    // Male profiles
+    { id: "p2",  name: "Liam",      age: 27, photo_url: m(1),  bio: "Software engineer by day, rock climber by night. Dog dad to a golden retriever named Biscuit.",                                    city_or_college: "San Francisco, CA",        interests: ["climbing", "coding", "dogs", "camping"] },
+    { id: "p4",  name: "Noah",      age: 26, photo_url: m(2),  bio: "Jazz musician and high school music teacher. I cook a mean risotto on Sundays.",                                                   city_or_college: "Chicago, IL",             interests: ["jazz", "music", "cooking", "teaching"] },
+    { id: "p6",  name: "Mason",     age: 28, photo_url: m(3),  bio: "Startup founder, weekend cyclist. Probably overly passionate about cold brew.",                                                    city_or_college: "Austin, TX",              interests: ["startups", "cycling", "coffee", "podcasts"] },
+    { id: "p8",  name: "Ethan",     age: 29, photo_url: m(4),  bio: "Architect with a love for brutalist buildings and minimalist living. Great at parallel parking.",                                   city_or_college: "Boston, MA",              interests: ["architecture", "design", "running", "cooking"] },
+    { id: "p10", name: "James",     age: 26, photo_url: m(5),  bio: "Environmental lawyer who weekend-farms a small plot upstate. Very into kombucha.",                                                  city_or_college: "New York, NY",             interests: ["environment", "farming", "law", "hiking"] },
+    { id: "p12", name: "Lucas",     age: 27, photo_url: m(6),  bio: "Pediatric nurse with a side hustle as a stand-up comedian. Life is better when you're laughing.",                                 city_or_college: "Philadelphia, PA",         interests: ["comedy", "nursing", "improv", "gaming"] },
+    { id: "p14", name: "Benjamin",  age: 30, photo_url: m(7),  bio: "Marine vet turned personal trainer. I believe rest days are just as important as workout days.",                                   city_or_college: "San Diego, CA",           interests: ["fitness", "wellness", "surfing", "nutrition"] },
+    { id: "p16", name: "Henry",     age: 28, photo_url: m(8),  bio: "Pastry chef at a Michelin-starred restaurant. I'll bring the desserts, you bring good conversation.",                              city_or_college: "Chicago, IL",             interests: ["baking", "cooking", "food", "wine", "cycling"] },
+    { id: "p18", name: "Sebastian", age: 26, photo_url: m(9),  bio: "High school history teacher and pub quiz devotee. I know way too much about ancient Rome.",                                        city_or_college: "Denver, CO",              interests: ["history", "trivia", "teaching", "board games"] },
+    { id: "p20", name: "Daniel",    age: 27, photo_url: m(11), bio: "Journalist covering climate change. Passionate about sustainable cities and electric bikes.",                                      city_or_college: "Washington, DC",          interests: ["journalism", "climate", "cycling", "politics"] },
+    { id: "p22", name: "Owen",      age: 29, photo_url: m(12), bio: "Chef-owner of a small ramen shop. Dedicated to making the perfect broth — 18 hours minimum.",                                     city_or_college: "Los Angeles, CA",         interests: ["cooking", "food", "travel", "surfing"] },
+    { id: "p24", name: "Leo",       age: 26, photo_url: m(13), bio: "Biotech researcher by day, vinyl collector by night. I have over 300 records and no regrets.",                                     city_or_college: "MIT",                     interests: ["biotech", "music", "vinyl", "running"] },
+    { id: "p26", name: "Jack",      age: 28, photo_url: m(14), bio: "Sports journalist who has covered three Olympics. Currently obsessed with pickleball.",                                            city_or_college: "Atlanta, GA",             interests: ["sports", "writing", "pickleball", "travel"] },
+    { id: "p28", name: "William",   age: 27, photo_url: m(15), bio: "Urban planner who thinks every city needs more bike lanes and green roofs.",                                                       city_or_college: "Portland, OR",            interests: ["urban planning", "cycling", "sustainability", "architecture"] },
+    { id: "p30", name: "Aiden",     age: 26, photo_url: m(16), bio: "Craft brewer and homebrewer. I've made 60+ batches and only ruined a few.",                                                       city_or_college: "Denver, CO",              interests: ["brewing", "beer", "hiking", "board games"] },
+    { id: "p32", name: "Carter",    age: 28, photo_url: m(17), bio: "High-school robotics coach and DIY electronics enthusiast. I build things that sometimes explode.",                               city_or_college: "Seattle, WA",             interests: ["robotics", "electronics", "teaching", "coding"] },
   ];
 
   const insertProfile = db.prepare(`
@@ -113,7 +121,7 @@ function seedDb(db: Database.Database) {
       p.id,
       p.name,
       p.age,
-      `https://i.pravatar.cc/600?img=${p.img}`,
+      p.photo_url,
       p.bio,
       p.city_or_college,
       JSON.stringify(p.interests)
