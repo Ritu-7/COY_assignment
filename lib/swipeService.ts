@@ -182,10 +182,12 @@ export function recordSwipe(
       )
       .run(userA, userB);
 
-    // If the INSERT was ignored (match already existed), lastInsertRowid is 0.
-    // Fall back to a SELECT so we always return the correct match id.
+    // `changes` is 0 when the UNIQUE constraint caused the INSERT to be ignored
+    // (match row already exists).  `lastInsertRowid` is unreliable in that case
+    // (SQLite returns the id of the last successful insert in the connection,
+    // not 0), so we detect the no-op via `changes` and SELECT the real id.
     const matchId =
-      matchResult.lastInsertRowid !== 0
+      matchResult.changes > 0
         ? (matchResult.lastInsertRowid as number)
         : (
             db

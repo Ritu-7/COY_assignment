@@ -143,14 +143,14 @@ describe("swipeService", () => {
   it("matches persist — same match row not duplicated", () => {
     db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('alice','me','like')").run();
     recordSwipe(db, "me", "alice", "like");
-    recordSwipe(db, "me", "alice", "like"); // duplicate
+    recordSwipe(db, "me", "alice", "like"); // duplicate — hits existing-swipe guard
     const matches = getMatches(db, "me");
     expect(matches).toHaveLength(1);
   });
 
-  // ─── Match-id fix tests ──────────────────────────────────────────────────
+  // ─── Match-id tests ──────────────────────────────────────────────────────
 
-  it("match id returned on first like is a valid positive integer", () => {
+  it("match id is a valid positive integer on a fresh mutual like", () => {
     db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('alice','me','like')").run();
     const result = recordSwipe(db, "me", "alice", "like");
     expect(result.matched).toBe(true);
@@ -158,28 +158,41 @@ describe("swipeService", () => {
     expect(result.match!.id).toBeGreaterThan(0);
   });
 
-  it("repeated like on already-matched profile returns the same match id (not 0)", () => {
-    // Set up a mutual match
+  it("repeated like returns the same id via the existing-swipe guard", () => {
+    // alice likes me, then I like alice → match created
     db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('alice','me','like')").run();
     const first = recordSwipe(db, "me", "alice", "like");
     expect(first.matched).toBe(true);
     const firstId = first.match!.id;
     expect(firstId).toBeGreaterThan(0);
 
-    // Swipe again — the INSERT OR IGNORE is a no-op; must return the same id
+    // Second call hits the existing-swipe early-return branch, not the transaction
     const second = recordSwipe(db, "me", "alice", "like");
     expect(second.matched).toBe(true);
-    expect(second.match).toBeDefined();
-    // id must be the real row id, never 0
-    expect(second.match!.id).toBeGreaterThan(0);
     expect(second.match!.id).toBe(firstId);
+    expect(second.match!.profile.id).toBe("alice");
   });
 
-  it("repeated like returns the matched profile correctly after a no-op INSERT", () => {
-    db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('bob','me','like')").run();
-    recordSwipe(db, "me", "bob", "like"); // creates match
-    const repeat = recordSwipe(db, "me", "bob", "like"); // hits existing-swipe branch
-    expect(repeat.matched).toBe(true);
-    expect(repeat.match!.profile.id).toBe("bob");
+  it("match id is correct when INSERT OR IGNORE is a no-op (changes === 0 branch)", () => {
+    // Simulate a match row that was created out-of-band (e.g. by the other
+    // direction first), so the INSERT OR IGNORE in recordSwipe is silently
+    // ignored.  The result must still return the real row id, not 0.
+    const userA = "alice"; // "alice" < "me" alphabetically
+    const userB = "me";
+    // Pre-insert the match row directly
+    const existing = db
+      .prepare("INSERT INTO matches (user_a, user_b) VALUES (?, ?)")
+      .run(userA, userB);
+    const existingId = existing.lastInsertRowid as number;
+    expect(existingId).toBeGreaterThan(0);
+
+    // Now record the two likes so the idempotency guard doesn't short-circuit
+    db.prepare("INSERT INTO swipes (swiper_id, target_id, action) VALUES ('alice','me','like')").run();
+    // recordSwipe for "me" → "alice": INSERT OR IGNORE into matches will fire
+    // but be ignored (the row already exists); changes === 0 triggers the SELECT fallback
+    const result = recordSwipe(db, "me", "alice", "like");
+    expect(result.matched).toBe(true);
+    expect(result.match!.id).toBe(existingId);
+    expect(result.match!.profile.id).toBe("alice");
   });
 });
