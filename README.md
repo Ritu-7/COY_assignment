@@ -3,6 +3,15 @@
 > A mobile-first "Discover" tab (Tinder/Bumble-style) built as a take-home assignment.  
 > **Core privacy promise: likes are NEVER revealed unless mutual.**
 
+**[DEMO LINK]** · [Part A — Feature Proposals](docs/PART_A_FEATURES.md)
+
+---
+
+## Requirements
+
+- **Node.js ≥ 20** (LTS recommended — the project uses `better-sqlite3` which requires a native build; Node 20+ is tested)
+- npm ≥ 10 (ships with Node 20)
+
 ---
 
 ## Setup & Run
@@ -233,6 +242,40 @@ The query only returns rows from the `matches` table (which only has mutual entr
 | **Ella** | `p29` |
 
 The seeded shuffle means these profiles appear in the feed — just swipe right when you reach one.
+
+---
+
+## Testing
+
+Unit tests live in `lib/swipeService.test.ts` and are run with [Vitest](https://vitest.dev/).
+
+```bash
+npm test           # single run
+npm run test:watch # watch mode (re-runs on save)
+```
+
+**What the tests cover:**
+
+| Suite | Key assertions |
+|---|---|
+| Feed | Excludes self; excludes already-swiped profiles; payload never leaks like-related fields |
+| Swipe | Mutual match created atomically; no match on pass; idempotent — no duplicate swipes or matches |
+| Match-id | `match.id` is always a valid positive integer, even when `INSERT OR IGNORE` is a no-op |
+| Repeated like | Calling `recordSwipe` twice on an already-matched profile returns the same match id |
+| Matches | Only mutual matches returned; one-sided likers never appear |
+| Privacy | `pass` and non-mutual `like` both return exactly `{ matched: false }` |
+
+---
+
+## What I'd Do Next
+
+1. **Auth** — replace the hardcoded `"me"` user id with a session cookie / JWT so multiple real users can try the app simultaneously.
+2. **Messaging** — add a `messages` table and a WebSocket (or long-polling) layer so matched users can chat in-app.
+3. **Icebreaker Prompts** — surface one prompt answer per profile at match time, giving a natural conversation opener (see [Part A](docs/PART_A_FEATURES.md#feature-1--icebreaker-prompts-on-profile-cards)).
+4. **Soft-expire matches** — 7-day expiry with a push notification nudge before the deadline (see [Part A](docs/PART_A_FEATURES.md#feature-2--soft-expire-on-matches)).
+5. **End-to-end tests** — add Playwright smoke tests covering the full swipe → match → overlay flow at mobile viewport.
+6. **CI** — GitHub Actions workflow: `npm ci → npm test → npm run build` on every push.
+7. **Deployment** — Vercel (zero-config for Next.js); swap SQLite for Turso/libSQL for a persistent edge-compatible database.
 
 ---
 
