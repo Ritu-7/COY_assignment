@@ -182,7 +182,19 @@ export function recordSwipe(
       )
       .run(userA, userB);
 
-    const matchId = matchResult.lastInsertRowid as number;
+    // If the INSERT was ignored (match already existed), lastInsertRowid is 0.
+    // Fall back to a SELECT so we always return the correct match id.
+    const matchId =
+      matchResult.lastInsertRowid !== 0
+        ? (matchResult.lastInsertRowid as number)
+        : (
+            db
+              .prepare<[string, string]>(
+                "SELECT id FROM matches WHERE user_a = ? AND user_b = ?"
+              )
+              .get(userA, userB) as { id: number }
+          ).id;
+
     const matchedProfile = db
       .prepare<[string]>(
         "SELECT id, name, age, photo_url, bio, city_or_college, interests FROM profiles WHERE id = ?"
